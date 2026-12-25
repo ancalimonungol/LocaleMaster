@@ -1,0 +1,210 @@
+## version $VER: LocaleMaster.catalog 1.0 (04.12.2026)
+## codeset 0
+## language english
+;
+; LocaleMaster 1.0 blank catalog translation template
+;
+LMMSG_WIN_TITLE
+
+; LocaleMaster
+LMMSG_SCREEN_TITLE
+
+; LocaleMaster - the Amiga localisation suite
+LMMSG_HEADER_TITLE
+
+; LocaleMaster
+LMMSG_HEADER_SUBTITLE
+
+; Catalogs, fonts, keymaps and keyboards for every language
+LMMSG_BTN_CHECK
+
+; Check for Updates
+LMMSG_BTN_CANCEL
+
+; Cancel
+LMMSG_DESC_CATALOG
+
+; Translates program catalogs, with AI help
+LMMSG_DESC_FONT
+
+; Creates, converts and edits bitmap and vector fonts
+LMMSG_DESC_KEYMAP
+
+; Creates and edits keymaps, with a wizard and imports
+LMMSG_DESC_VIRTKEY
+
+; On-screen keyboard for Amiga, PC and Mac layouts
+LMMSG_DESC_KSWITCH
+
+; Switches keymaps with a hotkey (part of VirtKey)
+LMMSG_BTN_LAUNCH
+
+; Launch
+LMMSG_BTN_START
+
+; Start
+LMMSG_BTN_INSTALL
+
+; Install
+LMMSG_BTN_UPDATE
+
+; Update
+LMMSG_BTN_REINSTALL
+
+; Reinstall
+LMMSG_VER_NOT_INSTALLED
+
+; Not installed
+LMMSG_VER_INSTALLED
+
+; Version %s
+LMMSG_VER_UPDATE
+
+; Version %s - %s available
+LMMSG_VER_UP_TO_DATE
+
+; Version %s - up to date
+LMMSG_VER_NOT_ON_AMINET
+
+; Version %s - not on Aminet yet
+LMMSG_VER_UNKNOWN
+
+; Installed (version unknown)
+LMMSG_SELF_VERSION
+
+; LocaleMaster %s
+LMMSG_SELF_UPDATE_BTN
+
+; Update LocaleMaster
+LMMSG_ST_READY
+
+; Ready.
+LMMSG_ST_CHECKING
+
+; Checking Aminet for new versions...
+LMMSG_ST_CHECK_DONE_NONE
+
+; Everything is up to date.
+LMMSG_ST_CHECK_DONE_SOME
+
+; Updates available: %ld.
+LMMSG_ST_CHECK_FAILED
+
+; Could not reach Aminet: %s
+LMMSG_ST_NO_NETWORK
+
+; No TCP/IP stack is running, so Aminet cannot be checked.
+LMMSG_ST_DOWNLOADING
+
+; Downloading %s...
+LMMSG_ST_UNPACKING
+
+; Unpacking %s...
+LMMSG_ST_INSTALLING
+
+; Installing %s...
+LMMSG_ST_INSTALLED
+
+; %s is installed.
+LMMSG_ST_CANCELLED
+
+; Cancelled.
+LMMSG_ST_LAUNCHING
+
+; Starting %s...
+LMMSG_REQ_TITLE
+
+; LocaleMaster
+LMMSG_REQ_OK
+
+; OK
+LMMSG_REQ_YES_NO
+
+; Yes|No
+LMMSG_REQ_LAUNCH_FAILED
+
+; Could not start\n%s
+LMMSG_REQ_DOWNLOAD_FAILED
+
+; Could not download %s from Aminet.\n\n%s
+LMMSG_REQ_UNPACK_FAILED
+
+; Could not unpack %s.\n\n%s
+LMMSG_REQ_NO_INSTALLER
+
+; No Installer was found.\n\nLocaleMaster runs the installer of each tool with\nthe Commodore Installer (SYS:Utilities/Installer).
+LMMSG_REQ_INSTALLER_FAILED
+
+; The %s installer did not finish.\n\nRun the update again to complete it.
+LMMSG_REQ_NOT_ON_AMINET
+
+; %s is not on Aminet yet.
+LMMSG_REQ_RESTART
+
+; LocaleMaster has been updated.\n\nRestart it now?
+LMMSG_REQ_ABOUT
+
+; LocaleMaster %s (%s)\n\nThe Amiga localisation suite:\nCatalogMaster, FontMaster, KeymapMaster,\nVirtKey and KeymapSwitch.\n\nNew versions are fetched from Aminet.
+LMMSG_REQ_UPDATE_ALL_NONE
+
+; There is nothing to update.
+LMMSG_MENU_PROJECT
+
+; Project
+LMMSG_MENU_CHECK
+
+; Check for Updates
+LMMSG_MENU_UPDATE_ALL
+
+; Update All
+LMMSG_MENU_OPEN_DRAWER
+
+; Open Suite Drawer
+LMMSG_MENU_ABOUT
+
+; About...
+LMMSG_MENU_QUIT
+
+; Quit
+LMMSG_MENU_SETTINGS
+
+; Settings
+LMMSG_MENU_CHECK_AT_START
+
+; Check for Updates at Start
+LMMSG_MENU_USE_HTTPS
+
+; Use HTTPS (needs AmiSSL)
+LMMSG_MENU_KEEP_DOWNLOADS
+
+; Keep Downloaded Archives
+LMMSG_MENU_HELP
+
+; Help
+LMMSG_MENU_GUIDE
+
+; LocaleMaster Guide...
+LMMSG_HELP_NOT_FOUND_TITLE
+
+; LocaleMaster Help
+LMMSG_HELP_NOT_FOUND_MSG
+
+; LocaleMaster.guide was not found.\nIt belongs in the LocaleMaster drawer.
+LMMSG_ERR_NO_TCPIP
+
+; no TCP/IP stack is running
+LMMSG_ERR_RESOLVE
+
+; cannot find aminet.net (is the network up?)
+LMMSG_ERR_CONNECT
+
+; cannot connect to aminet.net
+LMMSG_ERR_HTTP
+
+; Aminet answered with an error (HTTP %ld)
+LMMSG_ERR_WRITE
+
+; cannot write the file (is the disk full?)
+LMMSG_ERR_STALLED
+
+; the connection stopped

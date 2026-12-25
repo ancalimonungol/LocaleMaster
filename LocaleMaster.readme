@@ -1,0 +1,55 @@
+Short:        Locale suite launcher & Aminet updater
+Uploader:     ancalimon@gmail.com (Orhun Kabakli)
+Author:       ancalimon@gmail.com (Orhun Kabakli)
+Type:         util/misc
+Version:      1.0
+Architecture: m68k-amigaos >= 3.2.0
+Requires:     AmigaOS 3.2+ (ReAction), a TCP/IP stack for downloads
+
+LocaleMaster is the home of the Amiga localisation suite. It starts the
+tools, shows which are installed and at which version, and installs or
+updates them from Aminet with one click:
+
+  CatalogMaster  translates program catalogs, with AI help   (util/misc)
+  FontMaster     creates, converts and edits fonts           (text/font)
+  KeymapMaster   creates and edits keymaps                   (util/misc)
+  VirtKey        on-screen keyboard for Amiga, PC and Mac    (util/cdity)
+  KeymapSwitch   switches keymaps with a hotkey (in VirtKey)
+
+The tools are not in this archive. Press Install on a tool's card and
+LocaleMaster downloads it from Aminet, unpacks it and runs its own
+installer, with the LocaleMaster drawer already chosen as the place to
+put it. Check for Updates compares every installed tool, and LocaleMaster
+itself, with the version on Aminet; Update installs the new one in place.
+
+Features
+--------
+- One card per tool, with the tool's own icon, its installed version and
+  the newest version on Aminet.
+- Launch / Start buttons that start a tool as a Workbench double-click
+  would (icon tool types, stack).
+- Install, Update and Update All, LocaleMaster's own update included; it
+  offers to restart itself afterwards.
+- Built-in LhA unpacker (-lh0-, -lh4- to -lh7-, header levels 0-2), with
+  every file checked against its CRC. No LhA or XAD needed.
+- Plain HTTP by default; HTTPS when AmiSSL is installed and switched on.
+- Tools installed elsewhere are found too: every tool's installer
+  records its place in ENVARC:LocaleMaster/Paths/.
+- Optional check for updates at start, quietly skipped without TCP/IP.
+- Help key opens LocaleMaster.guide. Localisable (Catalogs/).
+
+Requirements
+------------
+- AmigaOS 3.2 or newer (ReAction classes, icon.library 44, workbench.library 44)
+- A running TCP/IP stack (Roadshow, AmiTCP, Miami) for Aminet
+- The Commodore Installer (SYS:Utilities/Installer), as on every AmigaOS
+- AmiSSL 5 only for HTTPS
+
+Installation
+------------
+Unpack the archive and double-click Install-LocaleMaster. It installs the
+build for your CPU (68000, 68020/030, 68040 or 68060).
+
+History
+-------
+1.0  First release.

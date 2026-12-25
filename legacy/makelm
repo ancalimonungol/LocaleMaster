@@ -1,0 +1,1 @@
+vc +aos68k -O2 -lamiga -o LocaleMaster LocaleMaster_launcher.c

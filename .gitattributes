@@ -1,0 +1,7 @@
+# Every text file is LF, in the repository and on disk. AmigaOS tools read
+# these sources straight from the Windows folder and show a CR as a box;
+# this overrides Git for Windows' system-wide core.autocrlf=true.
+* text=auto eol=lf
+*.o binary
+*.info binary
+*.lha binary

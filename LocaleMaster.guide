@@ -1,0 +1,173 @@
+@database LocaleMaster.guide
+@$VER: LocaleMaster.guide 1.0 (04.12.2026)
+@author Orhun Kabakli
+@wordwrap
+
+@node Main "LocaleMaster 1.0"
+
+                         @{b}LocaleMaster 1.0@{ub}
+                  The Amiga localisation suite
+
+LocaleMaster starts the tools of the suite, shows which are installed and
+at which version, and installs or updates them from Aminet.
+
+  @{" The window          " link Window}  cards, status bar, buttons
+  @{" Installing a tool   " link Install}  what happens when you press Install
+  @{" Updates             " link Updates}  Check for Updates, Update, Update All
+  @{" Settings            " link Settings}  the Settings menu
+  @{" Where things go     " link Places}  drawers and ENV: variables
+  @{" Requirements        " link Requirements}
+  @{" Troubleshooting     " link Trouble}
+
+The suite:
+
+  @{b}CatalogMaster@{ub}  translates program catalogs, with AI help
+  @{b}FontMaster@{ub}     creates, converts and edits bitmap and vector fonts
+  @{b}KeymapMaster@{ub}   creates and edits keymaps
+  @{b}VirtKey@{ub}        on-screen keyboard for Amiga, PC and Mac layouts
+  @{b}KeymapSwitch@{ub}   switches keymaps with a hotkey (comes with VirtKey)
+@endnode
+
+@node Window "The window"
+
+Each tool has a @{b}card@{ub}: its icon, its name, what it does, and a
+version line:
+
+  Not installed                      the tool is not on this Amiga
+  Version 1.0                        installed; Aminet not checked yet
+  Version 1.0 - up to date           Aminet has the same version
+  Version 1.0 - 1.1 available        Aminet has a newer version
+  Version 1.0 - not on Aminet yet    the tool has not been uploaded yet
+
+The tool's icon is drawn grey while it is not installed. On low screens
+(640x200, 640x256) the cards are shown without icons so all five fit.
+
+@{b}Launch@{ub} (or @{b}Start@{ub} for the commodities VirtKey and KeymapSwitch)
+starts the tool the way a double-click on its icon would.
+
+The second button is @{b}Install@{ub}, @{b}Update@{ub} or @{b}Reinstall@{ub}.
+
+The status bar at the bottom shows what LocaleMaster is doing, with a
+progress gauge and a @{b}Cancel@{ub} button. Below it is LocaleMaster's own
+version, with @{b}Update LocaleMaster@{ub} when Aminet has a newer one.
+
+The Help key opens this guide.
+@endnode
+
+@node Install "Installing a tool"
+
+When you press Install or Update, LocaleMaster
+
+  1. downloads the tool's archive from Aminet into
+     the Downloads drawer inside the LocaleMaster drawer,
+  2. unpacks it with its own LhA unpacker, checking every file,
+  3. runs the tool's own installer (Install-<Tool>) with the Commodore
+     Installer.
+
+The installer asks its usual questions (CPU, icon style, extras). The
+destination is already chosen: the LocaleMaster drawer for a new tool, or
+the place where the tool already is for an update.
+
+For KeymapSwitch, LocaleMaster installs the VirtKey archive with the
+KeymapSwitch option already ticked.
+
+Afterwards the download is deleted, unless @{"Keep Downloaded Archives" link Settings}
+is on.
+@endnode
+
+@node Updates "Updates"
+
+@{b}Check for Updates@{ub} reads the readme of every tool on Aminet and compares
+its Version: line with the installed version. It takes a few seconds and
+can be cancelled.
+
+@{b}Update@{ub} on a card installs the new version of that tool.
+
+@{b}Project > Update All@{ub} installs every new version, LocaleMaster itself
+last. It stops at the first error or when you cancel.
+
+When LocaleMaster has updated itself it offers to restart. Until then the
+old version keeps running; the new one is already on disk.
+
+LocaleMaster can check by itself when it starts: see @{"Settings" link Settings}.
+Without a running TCP/IP stack that check is quietly skipped.
+@endnode
+
+@node Settings "Settings"
+
+@{b}Check for Updates at Start@{ub}
+  Check Aminet every time LocaleMaster starts. On by default.
+
+@{b}Use HTTPS (needs AmiSSL)@{ub}
+  Download over HTTPS when AmiSSL 5 is installed. Off by default: Aminet
+  also answers plain HTTP, which works without AmiSSL. Every unpacked file
+  is checked against its CRC either way.
+
+@{b}Keep Downloaded Archives@{ub}
+  Keep the archives and unpacked drawers in LocaleMaster/Downloads.
+
+The settings are saved in ENVARC:LocaleMaster/.
+@endnode
+
+@node Places "Where things go"
+
+  LocaleMaster/                 the suite drawer
+    LocaleMaster                the program
+    Icons/Tools/                the tools' icons for the cards
+    Downloads/                  only while installing
+    CatalogMaster/ ...          tools installed by LocaleMaster
+
+LocaleMaster finds a tool first in its own drawer
+(LocaleMaster/<Tool>/<Tool>), then where the tool's installer recorded it:
+
+  ENVARC:LocaleMaster/Paths/<Tool>     written by every tool's installer
+  ENV:LocaleMaster/Versions/<Tool>     cached version of the program file
+  ENVARC:LocaleMaster/CheckAtStart     settings (also UseHTTPS, KeepDownloads)
+
+While an installer runs, LocaleMaster sets ENV:LocaleMaster/InstallDir
+(where the tool's drawer belongs) and ENV:LocaleMaster/Components (extras
+to tick, such as KeymapSwitch).
+
+@{b}Installing without a network@{ub}
+
+Copy the tools' archives and readmes from Aminet into one drawer
+(CatalogMaster.lha, CatalogMaster.readme, FontMaster.lha, ...) and name it
+in a shell:
+
+  SetEnv LocaleMaster/Mirror Work:Archives
+
+Check for Updates and Install then read that drawer instead of Aminet, and
+the archives there are never deleted. Remove the variable to use Aminet
+again:
+
+  UnSetEnv LocaleMaster/Mirror
+@endnode
+
+@node Requirements "Requirements"
+
+  - AmigaOS 3.2 or newer
+  - a running TCP/IP stack (Roadshow, AmiTCP, Miami) to reach Aminet
+  - the Commodore Installer (SYS:Utilities/Installer)
+  - AmiSSL 5, only for HTTPS
+
+LocaleMaster comes in builds for 68000, 68020/030, 68040 and 68060.
+@endnode
+
+@node Trouble "Troubleshooting"
+
+@{b}"No TCP/IP stack is running"@{ub}
+  Start your stack (for example Roadshow) and press Check for Updates.
+
+@{b}"cannot find aminet.net"@{ub}
+  The stack runs but has no working name server or connection.
+
+@{b}"... is not on Aminet yet"@{ub}
+  That tool has not been uploaded yet. Its Install button stays off
+  until a check finds it.
+
+@{b}"No Installer was found"@{ub}
+  Copy the Installer from your AmigaOS disks to SYS:Utilities/.
+
+@{b}The installer did not finish@{ub}
+  It was cancelled or failed. Press Update (or Reinstall) again.
+@endnode

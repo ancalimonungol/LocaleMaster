@@ -1,0 +1,117 @@
+; Install-LocaleMaster - Commodore Installer script for LocaleMaster 1.0
+; The Amiga localisation suite: launcher and Aminet updater for
+; CatalogMaster, FontMaster, KeymapMaster, VirtKey and KeymapSwitch.
+;
+; LocaleMaster runs this script itself when it updates itself; it then
+; names the drawer that holds the LocaleMaster drawer in
+; ENV:LocaleMaster/InstallDir.
+
+(set @app-name "LocaleMaster")
+
+(welcome
+  "This script installs LocaleMaster 1.0.\n\n"
+  "LocaleMaster starts the tools of the localisation suite and installs or "
+  "updates them from Aminet. The tools are not in this archive: LocaleMaster "
+  "downloads each one when you press its Install button.")
+
+; ---- CPU -------------------------------------------------------------------
+(set cpu_str (database "cpu"))
+(set def_cpu 0)
+(if (OR (= cpu_str "68020") (= cpu_str "68030")) (set def_cpu 1))
+(if (= cpu_str "68040") (set def_cpu 2))
+(if (= cpu_str "68060") (set def_cpu 3))
+
+(set cpu_choice
+  (askchoice
+    (prompt ("Detected CPU: %s.\n\nInstall LocaleMaster for:" cpu_str))
+    (help "Only the selected build is installed, as LocaleMaster. The build for the detected CPU is selected; choose another one if you install for a different Amiga.")
+    (choices "68000 / 68010" "68020 / 68030" "68040" "68060")
+    (default def_cpu)
+  )
+)
+(set cpu_label "68000")
+(set src_bin "Bin/LocaleMaster")
+(if (= cpu_choice 1) ((set cpu_label "68020 / 68030") (set src_bin "Bin/LocaleMaster_020")))
+(if (= cpu_choice 2) ((set cpu_label "68040")         (set src_bin "Bin/LocaleMaster_040")))
+(if (= cpu_choice 3) ((set cpu_label "68060")         (set src_bin "Bin/LocaleMaster_060")))
+
+; ---- Destination -----------------------------------------------------------
+(set @default-dest "SYS:Tools")
+; LocaleMaster runs this script with its own drawer's parent in ENV:LocaleMaster/InstallDir.
+(if (<> (getenv "LocaleMaster/InstallDir") "") (set @default-dest (getenv "LocaleMaster/InstallDir")))
+(set dest_parent
+  (askdir
+    (prompt "Where should the LocaleMaster drawer be created?")
+    (help "A drawer named LocaleMaster is created in the selected directory (or updated, if it is already there). The tools LocaleMaster installs go into this drawer too, each in its own drawer.")
+    (default @default-dest)
+  )
+)
+(set lm_dir (tackon dest_parent "LocaleMaster"))
+(set @default-dest lm_dir)
+
+; ---- Icon --------------------------------------------------------------------
+; One icon style for now; the Normal / 4Color / 24Bit choice of the other
+; tools comes with LocaleMaster's own icon set (docs/PLAN.md).
+(set icon_dir "Icons/Normal")
+
+; ---- Drawer and drawer icon ------------------------------------------------
+(if (not (exists lm_dir)) (makedir lm_dir))
+(if (AND (exists "/LocaleMaster.info") (not (exists (tackon dest_parent "LocaleMaster.info"))))
+  (copyfiles (source "/LocaleMaster.info") (dest dest_parent))
+)
+(complete 10)
+
+; ---- Program ---------------------------------------------------------------
+(copyfiles
+  (prompt ("Installing LocaleMaster 1.0 (%s)..." cpu_label))
+  (help "Copies the selected CPU build as LocaleMaster.")
+  (source src_bin)
+  (dest lm_dir)
+  (newname "LocaleMaster")
+)
+(if (not (exists (tackon lm_dir "LocaleMaster.info")))
+  (copyfiles (source (tackon icon_dir "LocaleMaster.info")) (dest lm_dir))
+)
+(complete 40)
+
+; ---- Card icons of the tools -----------------------------------------------
+(if (not (exists (tackon lm_dir "Icons"))) (makedir (tackon lm_dir "Icons")))
+(copyfiles
+  (prompt "Installing the tools' icons...")
+  (help "LocaleMaster shows each tool with its own icon, also before the tool is installed.")
+  (source "Icons/Tools")
+  (dest (tackon lm_dir "Icons/Tools"))
+  (all)
+)
+(complete 60)
+
+; ---- Catalogs ----------------------------------------------------------------
+(if (exists "Catalogs/LocaleMaster.cd")
+  (
+    (if (not (exists (tackon lm_dir "Catalogs"))) (makedir (tackon lm_dir "Catalogs")))
+    (copyfiles (source "Catalogs/LocaleMaster.cd") (dest (tackon lm_dir "Catalogs")))
+    (copyfiles (source "Catalogs/LocaleMaster_blank.ct") (dest (tackon lm_dir "Catalogs")))
+  )
+)
+(complete 70)
+
+; ---- Documentation -----------------------------------------------------------
+(copyfiles (source "LocaleMaster.guide") (dest lm_dir))
+(if (exists "LocaleMaster.guide.info") (copyfiles (source "LocaleMaster.guide.info") (dest lm_dir)))
+(copyfiles (source "LocaleMaster.readme") (dest lm_dir))
+(if (exists "LocaleMaster.readme.info") (copyfiles (source "LocaleMaster.readme.info") (dest lm_dir)))
+(complete 85)
+
+; ---- Tell LocaleMaster where it is (ENVARC:LocaleMaster/Paths) ---------------
+(if (not (exists "ENVARC:LocaleMaster")) (makedir "ENVARC:LocaleMaster"))
+(if (not (exists "ENVARC:LocaleMaster/Paths")) (makedir "ENVARC:LocaleMaster/Paths"))
+(textfile (dest "ENVARC:LocaleMaster/Paths/LocaleMaster") (append (tackon lm_dir "LocaleMaster")))
+(if (not (exists "ENV:LocaleMaster")) (makedir "ENV:LocaleMaster"))
+(if (not (exists "ENV:LocaleMaster/Paths")) (makedir "ENV:LocaleMaster/Paths"))
+(textfile (dest "ENV:LocaleMaster/Paths/LocaleMaster") (append (tackon lm_dir "LocaleMaster")))
+
+(complete 100)
+(exit
+  ("LocaleMaster 1.0 (%s) has been installed to %s.\n\n" cpu_label lm_dir)
+  "Start it and press Install on a tool's card to download that tool from Aminet. "
+  "Check for Updates finds new versions of the tools and of LocaleMaster itself.")
