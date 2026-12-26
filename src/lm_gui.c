@@ -128,8 +128,12 @@ static char g_status_buf[200];
 
 static struct DiskObject *g_dobj[LM_TOOL_COUNT];
 static BOOL   g_dobj_ghost[LM_TOOL_COUNT];
+static BOOL   g_dobj_loaded[LM_TOOL_COUNT];
+static BOOL   g_dobj_inst[LM_TOOL_COUNT];
+static char   g_dobj_path[LM_TOOL_COUNT][256];
 static struct Hook g_icon_hook[LM_TOOL_COUNT];
 static volatile ULONG g_icon_dirty = 0;
+static volatile ULONG g_win_sigmask = 0;
 static struct Task *g_main_task = NULL;
 static BOOL   g_show_icons = FALSE;
 static WORD   g_icon_w = 0, g_icon_h = 0;
@@ -202,14 +206,28 @@ LONG lm_gui_request(const char *body, const char *gadgets, const char *s1, const
 
 /* ---- icons ---------------------------------------------------------------------- */
 
+static void set_win_sigmask(struct Window *win)
+{
+    ULONG mask = (win && win->UserPort) ? (1UL << win->UserPort->mp_SigBit) : 0UL;
+    Forbid();
+    g_win_sigmask = mask;
+    Permit();
+}
+
 static ULONG __saveds icon_render_hook(__reg("a0") struct Hook *h,
                                         __reg("a2") Object *obj,
                                         __reg("a1") APTR msg)
 {
     ULONG bit = (ULONG)h->h_Data;
+    struct Task *task;
+    ULONG sig;
+    Forbid();
     g_icon_dirty |= bit;
-    if (g_main_task && g_win && g_win->UserPort)
-        Signal(g_main_task, 1UL << g_win->UserPort->mp_SigBit);
+    task = g_main_task;
+    sig  = g_win_sigmask;
+    if (task && sig)
+        Signal(task, sig);
+    Permit();
     return 0;
 }
 
@@ -219,20 +237,36 @@ static void free_icons(void)
     for (t = 0; t < LM_TOOL_COUNT; t++) {
         if (g_dobj[t]) FreeDiskObject(g_dobj[t]);
         g_dobj[t] = NULL;
+        g_dobj_ghost[t] = FALSE;
+        g_dobj_loaded[t] = FALSE;
+        g_dobj_inst[t] = FALSE;
+        g_dobj_path[t][0] = '\0';
     }
 }
 
-/* The installed tool's icon, else the copy shipped with LocaleMaster. */
-static void load_icons(void)
+/* The installed tool's icon, else the copy shipped with LocaleMaster.
+ * Caches loaded DiskObjects and only reloads a tool's .info from disk when
+ * its installed status or path actually changed. Returns bitmask of changed slots. */
+static ULONG load_icons(void)
 {
     int t;
     char name[280];
-    free_icons();
-    if (!IconBase || IconBase->lib_Version < 44) return;
+    ULONG changed = 0;
+    if (!IconBase || IconBase->lib_Version < 44) return 0;
     for (t = 0; t < LM_TOOL_COUNT; t++) {
+        BOOL inst = lm_tool_installed(t);
+        const char *path = inst ? lm_tool_state[t].path : "";
+        if (g_dobj_loaded[t] && g_dobj_inst[t] == inst &&
+            strcmp(g_dobj_path[t], path) == 0) {
+            continue;
+        }
+        if (g_dobj[t]) {
+            FreeDiskObject(g_dobj[t]);
+            g_dobj[t] = NULL;
+        }
         g_dobj_ghost[t] = FALSE;
-        if (lm_tool_installed(t)) {
-            g_dobj[t] = GetIconTags((STRPTR)lm_tool_state[t].path,
+        if (inst) {
+            g_dobj[t] = GetIconTags((STRPTR)path,
                                        ICONGETA_Screen, (ULONG)g_scr,
                                        ICONGETA_FailIfUnavailable, TRUE,
                                        TAG_DONE);
@@ -243,9 +277,15 @@ static void load_icons(void)
                                        ICONGETA_Screen, (ULONG)g_scr,
                                        ICONGETA_FailIfUnavailable, TRUE,
                                        TAG_DONE);
-            g_dobj_ghost[t] = lm_tool_installed(t) ? FALSE : TRUE;
+            g_dobj_ghost[t] = inst ? FALSE : TRUE;
         }
+        g_dobj_loaded[t] = TRUE;
+        g_dobj_inst[t] = inst;
+        strncpy(g_dobj_path[t], path, sizeof(g_dobj_path[t]) - 1);
+        g_dobj_path[t][sizeof(g_dobj_path[t]) - 1] = '\0';
+        changed |= (1UL << t);
     }
+    return changed;
 }
 
 static void icon_size(struct DiskObject *d, WORD *w, WORD *h)
@@ -299,6 +339,9 @@ static void draw_dirty_icons(void)
 static void redraw_all_icons(void)
 {
     int t;
+    Forbid();
+    g_icon_dirty = 0;
+    Permit();
     for (t = 0; t < LM_TOOL_COUNT; t++) draw_icon(t);
 }
 
@@ -356,10 +399,13 @@ void lm_gui_refresh(void)
     set_gad(g_self_btn, GA_Disabled, (g_busy || !lm_self_update_available()) ? TRUE : FALSE);
     set_gad(g_check_btn, GA_Disabled, g_busy);
 
-    /* a tool may have been installed or removed: its icon changes */
+    /* a tool may have been installed or removed: only reload changed icons */
     if (g_show_icons) {
-        load_icons();
-        if (g_win) redraw_all_icons();
+        ULONG changed = load_icons();
+        if (g_win && changed) {
+            for (t = 0; t < LM_TOOL_COUNT; t++)
+                if (changed & (1UL << t)) draw_icon(t);
+        }
     }
 }
 
@@ -574,14 +620,15 @@ BOOL lm_gui_open(void)
         WA_SizeGadget, TRUE,
         WA_Activate, TRUE,
         WA_SmartRefresh, TRUE,
-        WA_ReportMouse, TRUE,
+        WA_ReportMouse, g_ctx.use_os33 ? TRUE : FALSE,
         WA_IDCMP, IDCMP_CLOSEWINDOW | IDCMP_GADGETUP | IDCMP_MENUPICK | IDCMP_RAWKEY | IDCMP_NEWSIZE |
-                  IDCMP_MOUSEMOVE | IDCMP_MOUSEBUTTONS,
+                  IDCMP_MOUSEBUTTONS | (g_ctx.use_os33 ? IDCMP_MOUSEMOVE : IDCMP_INTUITICKS),
         WINDOW_Position, WPOS_CENTERSCREEN,
         WINDOW_NewMenu, (ULONG)g_menu,
         WINDOW_IconifyGadget, g_app_port ? TRUE : FALSE,
         WINDOW_AppPort, (ULONG)g_app_port,
         WINDOW_Icon, (ULONG)g_app_icon,
+        WINDOW_IconNoDispose, TRUE,
         WINDOW_IconTitle, (ULONG)LM_NAME,
 
         WINDOW_Layout, VLayoutObject,
@@ -652,6 +699,7 @@ BOOL lm_gui_open(void)
 
     g_win = (struct Window *)DoMethod(g_win_obj, WM_OPEN, NULL);
     if (!g_win) return FALSE;
+    set_win_sigmask(g_win);
     tbc_ctx_opened(&g_ctx, g_win);
     redraw_all_icons();
 
@@ -669,6 +717,10 @@ BOOL lm_gui_open(void)
 void lm_gui_close(void)
 {
     helpcore_cleanup(&g_help);
+    Forbid();
+    g_win_sigmask = 0;
+    g_main_task = NULL;
+    Permit();
     if (g_win_obj) {
         tbc_ctx_closed(&g_ctx);
         DoMethod(g_win_obj, WM_CLOSE, NULL);
@@ -860,6 +912,7 @@ static void handle_result(ULONG result, UWORD code)
         break;
     }
     case WMHI_MOUSEMOVE:
+    case WMHI_INTUITICK:
         ctx_track();
         break;
     case WMHI_MOUSEBUTTONS: {
@@ -876,14 +929,15 @@ static void handle_result(ULONG result, UWORD code)
         break;
     case WMHI_ICONIFY:
         if (g_busy) break;
+        set_win_sigmask(NULL);
         tbc_ctx_closed(&g_ctx);
         if (DoMethod(g_win_obj, WM_ICONIFY, NULL)) g_win = NULL;
-        else tbc_ctx_opened(&g_ctx, g_win);
+        else { set_win_sigmask(g_win); tbc_ctx_opened(&g_ctx, g_win); }
         break;
     case WMHI_UNICONIFY:
         g_win = (struct Window *)DoMethod(g_win_obj, WM_OPEN, NULL);
         if (!g_win) g_quit = TRUE;
-        else { tbc_ctx_opened(&g_ctx, g_win); redraw_all_icons(); }
+        else { set_win_sigmask(g_win); tbc_ctx_opened(&g_ctx, g_win); redraw_all_icons(); }
         break;
     }
 }
