@@ -91,6 +91,7 @@ enum {
     GID_CANCEL,
     GID_SELF,
     GID_STATUS,
+    GID_GAUGE,
     GID_LAUNCH0 = 10,
     GID_ACTION0 = 20,
     GID_ICON0   = 30
@@ -143,6 +144,7 @@ static BOOL   g_cancel_req = FALSE;
 static BOOL   g_quit = FALSE;
 
 static struct NewMenu g_menu[16];
+static struct HintInfo g_hints[5 + LM_TOOL_COUNT * 3 + 1];
 
 static HelpCoreCtx g_help;
 static const char * const s_guide_paths[] = {
@@ -579,6 +581,22 @@ static void decide_icons(void)
     if (!g_show_icons) free_icons();
 }
 
+static void build_hints(void)
+{
+    int i = 0, t;
+    g_hints[i].hi_GadgetID = GID_CHECK;  g_hints[i].hi_Code = -1; g_hints[i].hi_Text = (STRPTR)lm_str(LMMSG_HINT_CHECK);  g_hints[i].hi_Flags = 0; i++;
+    g_hints[i].hi_GadgetID = GID_CANCEL; g_hints[i].hi_Code = -1; g_hints[i].hi_Text = (STRPTR)lm_str(LMMSG_HINT_CANCEL); g_hints[i].hi_Flags = 0; i++;
+    g_hints[i].hi_GadgetID = GID_SELF;   g_hints[i].hi_Code = -1; g_hints[i].hi_Text = (STRPTR)lm_str(LMMSG_HINT_SELF);   g_hints[i].hi_Flags = 0; i++;
+    g_hints[i].hi_GadgetID = GID_STATUS; g_hints[i].hi_Code = -1; g_hints[i].hi_Text = (STRPTR)lm_str(LMMSG_HINT_STATUS); g_hints[i].hi_Flags = 0; i++;
+    g_hints[i].hi_GadgetID = GID_GAUGE;  g_hints[i].hi_Code = -1; g_hints[i].hi_Text = (STRPTR)lm_str(LMMSG_HINT_GAUGE);  g_hints[i].hi_Flags = 0; i++;
+    for (t = 0; t < LM_TOOL_COUNT; t++) {
+        g_hints[i].hi_GadgetID = (WORD)(GID_LAUNCH0 + t); g_hints[i].hi_Code = -1; g_hints[i].hi_Text = (STRPTR)lm_str(LMMSG_HINT_LAUNCH); g_hints[i].hi_Flags = 0; i++;
+        g_hints[i].hi_GadgetID = (WORD)(GID_ACTION0 + t); g_hints[i].hi_Code = -1; g_hints[i].hi_Text = (STRPTR)lm_str(LMMSG_HINT_ACTION); g_hints[i].hi_Flags = 0; i++;
+        g_hints[i].hi_GadgetID = (WORD)(GID_ICON0 + t);   g_hints[i].hi_Code = -1; g_hints[i].hi_Text = (STRPTR)lm_str(LMMSG_HINT_ICON);   g_hints[i].hi_Flags = 0; i++;
+    }
+    g_hints[i].hi_GadgetID = -1; g_hints[i].hi_Code = -1; g_hints[i].hi_Text = NULL; g_hints[i].hi_Flags = 0;
+}
+
 BOOL lm_gui_open(void)
 {
     Object *cards;
@@ -599,6 +617,7 @@ BOOL lm_gui_open(void)
 
     decide_icons();
     build_menu();
+    build_hints();
 
     g_app_port = CreateMsgPort();
     if (IconBase) g_app_icon = GetDiskObject((STRPTR)"PROGDIR:LocaleMaster");
@@ -622,9 +641,11 @@ BOOL lm_gui_open(void)
         WA_SmartRefresh, TRUE,
         WA_ReportMouse, g_ctx.use_os33 ? TRUE : FALSE,
         WA_IDCMP, IDCMP_CLOSEWINDOW | IDCMP_GADGETUP | IDCMP_MENUPICK | IDCMP_RAWKEY | IDCMP_NEWSIZE |
-                  IDCMP_MOUSEBUTTONS | (g_ctx.use_os33 ? IDCMP_MOUSEMOVE : IDCMP_INTUITICKS),
+                  IDCMP_GADGETHELP | IDCMP_MOUSEBUTTONS | (g_ctx.use_os33 ? IDCMP_MOUSEMOVE : IDCMP_INTUITICKS),
         WINDOW_Position, WPOS_CENTERSCREEN,
         WINDOW_NewMenu, (ULONG)g_menu,
+        WINDOW_GadgetHelp, TRUE,
+        WINDOW_HintInfo, (ULONG)g_hints,
         WINDOW_IconifyGadget, g_app_port ? TRUE : FALSE,
         WINDOW_AppPort, (ULONG)g_app_port,
         WINDOW_Icon, (ULONG)g_app_icon,
@@ -659,6 +680,7 @@ BOOL lm_gui_open(void)
                 LAYOUT_VertAlignment, LALIGN_CENTER,
                 LAYOUT_AddChild, make_text(lm_str(LMMSG_ST_READY), FALSE, &g_status, NULL),
                 LAYOUT_AddChild, g_gauge = FuelGaugeObject,
+                    GA_ID, GID_GAUGE,
                     FUELGAUGE_Min, 0,
                     FUELGAUGE_Max, 100,
                     FUELGAUGE_Level, 0,
@@ -693,6 +715,7 @@ BOOL lm_gui_open(void)
         TAG_MORE, (ULONG)tbc_ctx_tags(&g_ctx));
 
     if (!g_win_obj) return FALSE;
+    if (g_status) SetAttrs(g_status, GA_ID, GID_STATUS, TAG_DONE);
 
     lm_gui_refresh();
     lm_gui_status(lm_str(LMMSG_ST_READY));
