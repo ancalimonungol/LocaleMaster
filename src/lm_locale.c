@@ -108,6 +108,16 @@ static const char *const g_defaults[LMMSG_COUNT] = {
     "Aminet answered with an error (HTTP %ld)",
     "cannot write the file (is the disk full?)",
     "the connection stopped",
+
+    /* Tooltips */
+    "Check Aminet for newer versions of LocaleMaster and installed tools.",
+    "Cancel the active download, unpack, or installation.",
+    "Download and install the latest LocaleMaster update.",
+    "Current operation status and last result message.",
+    "Progress of the active download or update.",
+    "Launch this tool (or start the commodity).",
+    "Install, update, or reinstall this tool from Aminet.",
+    "Workbench icon preview (ghosted until the tool is installed).",
 };
 
 void lm_locale_open(void)

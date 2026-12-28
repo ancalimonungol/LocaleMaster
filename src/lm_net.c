@@ -131,6 +131,8 @@ static int get_once(const char *host, const char *path, BOOL ssl,
         else set_err(err, err_len, lm_str(LMMSG_ERR_CONNECT));
         return LM_GET_ERROR;
     }
+    aicore_conn_set_nonblock(&c);
+    if (poll && !poll(0, 0)) { rc = LM_GET_CANCELLED; goto out; }
 
     snprintf(req, sizeof(req),
              "GET %s HTTP/1.0\r\nHost: %s\r\nUser-Agent: %s/%s (AmigaOS)\r\n"
@@ -138,9 +140,22 @@ static int get_once(const char *host, const char *path, BOOL ssl,
              path, host, LM_NAME, LM_VERSION_STR);
     {
         int len = (int)strlen(req), off = 0;
+        LONG wstall_ms = 0;
         while (off < len) {
             int w = aicore_conn_write(&c, req + off, len - off);
             if (w < 0) { set_err(err, err_len, lm_str(LMMSG_ERR_CONNECT)); goto out; }
+            if (w == 0) {
+                ULONG wt = (wstall_ms < 400) ? 1UL : 5UL;
+                if (poll && !poll(done, total)) { rc = LM_GET_CANCELLED; goto out; }
+                Delay((LONG)wt);
+                wstall_ms += (LONG)(wt * 20UL);
+                if (wstall_ms >= 15000L) {
+                    set_err(err, err_len, lm_str(LMMSG_ERR_CONNECT));
+                    goto out;
+                }
+                continue;
+            }
+            wstall_ms = 0;
             off += w;
         }
     }
@@ -150,10 +165,15 @@ static int get_once(const char *host, const char *path, BOOL ssl,
 
     for (;;) {
         r = aicore_conn_read(&c, buf, sizeof(buf));
-        if (r == 0) {                       /* timeout tick, no data */
-            stall += ssl ? LM_HTTPS_TIMEOUT : LM_HTTP_TIMEOUT;
+        if (r == 0) {                       /* EWOULDBLOCK / WANT_READ: keep UI alive */
+            ULONG wt = (stall < 400) ? 1UL : 5UL;
             if (poll && !poll(done, total)) { rc = LM_GET_CANCELLED; goto out; }
-            if (stall >= LM_STALL_SECS) { set_err(err, err_len, lm_str(LMMSG_ERR_STALLED)); goto out; }
+            Delay((LONG)wt);
+            stall += (LONG)(wt * 20UL);
+            if (stall >= (LONG)LM_STALL_SECS * 1000L) {
+                set_err(err, err_len, lm_str(LMMSG_ERR_STALLED));
+                goto out;
+            }
             continue;
         }
         if (r < 0) break;                   /* closed (or error) */

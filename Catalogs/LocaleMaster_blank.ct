@@ -208,3 +208,27 @@ LMMSG_ERR_WRITE
 LMMSG_ERR_STALLED
 
 ; the connection stopped
+LMMSG_HINT_CHECK
+
+; Check Aminet for newer versions of LocaleMaster and installed tools.
+LMMSG_HINT_CANCEL
+
+; Cancel the active download, unpack, or installation.
+LMMSG_HINT_SELF
+
+; Download and install the latest LocaleMaster update.
+LMMSG_HINT_STATUS
+
+; Current operation status and last result message.
+LMMSG_HINT_GAUGE
+
+; Progress of the active download or update.
+LMMSG_HINT_LAUNCH
+
+; Launch this tool (or start the commodity).
+LMMSG_HINT_ACTION
+
+; Install, update, or reinstall this tool from Aminet.
+LMMSG_HINT_ICON
+
+; Workbench icon preview (ghosted until the tool is installed).

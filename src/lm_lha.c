@@ -150,7 +150,7 @@ static BOOL make_table(LhaState *s, int nchar, UBYTE *bitlen, int tablebits, UWO
     ULONG i, k, len, ch, jutbits, avail, nextcode, mask;
     UWORD *p;
 
-    for (i = 1; i <= 16; i++) count[i] = 0;
+    for (i = 0; i <= 16; i++) count[i] = 0;
     for (i = 0; i < (ULONG)nchar; i++) {
         if (bitlen[i] > 16) return FALSE;
         count[bitlen[i]]++;
@@ -182,6 +182,7 @@ static BOOL make_table(LhaState *s, int nchar, UBYTE *bitlen, int tablebits, UWO
             for (i = start[len]; i < nextcode; i++) table[i] = (UWORD)ch;
         } else {
             k = start[len];
+            if ((k >> jutbits) >= (1UL << tablebits)) return FALSE;
             p = &table[k >> jutbits];
             i = len - (ULONG)tablebits;
             while (i != 0) {
@@ -190,6 +191,7 @@ static BOOL make_table(LhaState *s, int nchar, UBYTE *bitlen, int tablebits, UWO
                     s->right[avail] = s->left[avail] = 0;
                     *p = (UWORD)avail++;
                 }
+                if (*p >= 2 * NC - 1) return FALSE;
                 p = (k & mask) ? &s->right[*p] : &s->left[*p];
                 k <<= 1;
                 i--;
@@ -209,12 +211,14 @@ static void read_pt_len(LhaState *s, int nn, int nbit, int i_special)
     n = getbits(s, nbit);
     if (n == 0) {
         c = getbits(s, nbit);
+        if (c >= nn) { s->bad = TRUE; return; }
         for (i = 0; i < nn; i++) s->pt_len[i] = 0;
         for (i = 0; i < (1 << PTTABLE_BITS); i++) s->pt_table[i] = (UWORD)c;
         return;
     }
+    if (n > nn || n > NPT) { s->bad = TRUE; return; }
     i = 0;
-    while (i < n && i < NPT) {
+    while (i < n && i < nn) {
         c = s->bitbuf >> 13;
         if (c == 7) {
             mask = 1U << 12;
@@ -225,7 +229,7 @@ static void read_pt_len(LhaState *s, int nn, int nbit, int i_special)
         s->pt_len[i++] = (UBYTE)c;
         if (i == i_special) {
             c = getbits(s, 2);
-            while (--c >= 0 && i < NPT) s->pt_len[i++] = 0;
+            while (--c >= 0 && i < nn) s->pt_len[i++] = 0;
         }
     }
     while (i < nn) s->pt_len[i++] = 0;
@@ -240,16 +244,19 @@ static void read_c_len(LhaState *s)
     n = getbits(s, CBIT);
     if (n == 0) {
         c = getbits(s, CBIT);
+        if (c >= NC) { s->bad = TRUE; return; }
         for (i = 0; i < NC; i++) s->c_len[i] = 0;
         for (i = 0; i < (1 << CTABLE_BITS); i++) s->c_table[i] = (UWORD)c;
         return;
     }
+    if (n > NC) { s->bad = TRUE; return; }
     i = 0;
     while (i < n && i < NC) {
         c = s->pt_table[s->bitbuf >> 8];
         if (c >= NT) {
             mask = 1U << 7;
             do {
+                if (c >= 2 * NC - 1) { s->bad = TRUE; return; }
                 c = (s->bitbuf & mask) ? s->right[c] : s->left[c];
                 mask >>= 1;
             } while (c >= NT && mask);
@@ -284,6 +291,7 @@ static UWORD decode_c(LhaState *s)
     if (j >= NC) {
         mask = 1U << 3;
         do {
+            if (j >= 2 * NC - 1) { s->bad = TRUE; return 0; }
             j = (s->bitbuf & mask) ? s->right[j] : s->left[j];
             mask >>= 1;
         } while (j >= NC && mask);
@@ -300,6 +308,7 @@ static UWORD decode_p(LhaState *s)
     if (j >= s->np) {
         mask = 1U << 7;
         do {
+            if (j >= 2 * NC - 1) { s->bad = TRUE; return 0; }
             j = (s->bitbuf & mask) ? s->right[j] : s->left[j];
             mask >>= 1;
         } while (j >= s->np && mask);

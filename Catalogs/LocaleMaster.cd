@@ -138,3 +138,19 @@ LMMSG_ERR_WRITE (66//)
 cannot write the file (is the disk full?)
 LMMSG_ERR_STALLED (67//)
 the connection stopped
+LMMSG_HINT_CHECK (68//)
+Check Aminet for newer versions of LocaleMaster and installed tools.
+LMMSG_HINT_CANCEL (69//)
+Cancel the active download, unpack, or installation.
+LMMSG_HINT_SELF (70//)
+Download and install the latest LocaleMaster update.
+LMMSG_HINT_STATUS (71//)
+Current operation status and last result message.
+LMMSG_HINT_GAUGE (72//)
+Progress of the active download or update.
+LMMSG_HINT_LAUNCH (73//)
+Launch this tool (or start the commodity).
+LMMSG_HINT_ACTION (74//)
+Install, update, or reinstall this tool from Aminet.
+LMMSG_HINT_ICON (75//)
+Workbench icon preview (ghosted until the tool is installed).

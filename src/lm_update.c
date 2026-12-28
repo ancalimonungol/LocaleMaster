@@ -58,6 +58,11 @@ static BOOL poll_bytes(ULONG done, ULONG total)
     return lm_gui_poll();
 }
 
+static BOOL poll_check(ULONG done, ULONG total)
+{
+    return lm_gui_poll();
+}
+
 /* ---- local mirror -------------------------------------------------------- */
 
 BOOL lm_update_mirror(char *out, int out_len)
@@ -141,9 +146,11 @@ void lm_check_updates(BOOL quiet)
             rc = mirror_read(path, text, 8192);
         } else {
             snprintf(path, sizeof(path), "/%s/%s.readme", lm_packages[i].aminet, lm_packages[i].name);
-            rc = lm_http_get(LM_AMINET_HOST, path, NULL, text, 8192, &got, NULL, err, sizeof(err));
+            rc = lm_http_get(LM_AMINET_HOST, path, NULL, text, 8192, &got, poll_check, err, sizeof(err));
         }
-        if (rc == LM_GET_OK && readme_version(text, st->latest, sizeof(st->latest))) {
+        if (rc == LM_GET_CANCELLED) {
+            break;
+        } else if (rc == LM_GET_OK && readme_version(text, st->latest, sizeof(st->latest))) {
             st->net = LM_NET_OK;
         } else if (rc == LM_GET_NOT_FOUND || rc == LM_GET_OK) {
             st->net = LM_NET_NOT_FOUND;
@@ -180,12 +187,15 @@ void lm_check_updates(BOOL quiet)
 /* ---- file helpers ---------------------------------------------------------- */
 
 /* Delete a drawer and everything in it. Rescans after every deletion, so
- * the directory is never changed under a running ExNext. */
-static void delete_tree(const char *path)
+ * the directory is never changed under a running ExNext. Returns TRUE when
+ * the target was deleted (or already absent), FALSE if an entry could not be
+ * removed so callers break out cleanly instead of looping forever. */
+static BOOL delete_tree(const char *path)
 {
     struct FileInfoBlock *fib = (struct FileInfoBlock *)AllocDosObject(DOS_FIB, NULL);
     BPTR lock;
-    if (!fib) return;
+    BOOL ok = TRUE;
+    if (!fib) return FALSE;
     for (;;) {
         char child[512];
         BOOL found = FALSE, is_dir = FALSE;
@@ -195,19 +205,30 @@ static void delete_tree(const char *path)
             if (ExNext(lock, fib)) {
                 found = TRUE;
                 is_dir = (fib->fib_DirEntryType > 0) ? TRUE : FALSE;
-                snprintf(child, sizeof(child), "%s/%s", path, fib->fib_FileName);
+                strncpy(child, path, sizeof(child) - 1);
+                child[sizeof(child) - 1] = '\0';
+                if (!AddPart((STRPTR)child, (STRPTR)fib->fib_FileName, sizeof(child))) {
+                    ok = FALSE;
+                    found = FALSE;
+                }
             }
         }
         UnLock(lock);
         if (!found) break;
-        if (is_dir) delete_tree(child);
-        else {
+        if (is_dir) {
+            if (!delete_tree(child)) { ok = FALSE; break; }
+        } else {
             SetProtection((STRPTR)child, 0);
-            if (!DeleteFile((STRPTR)child)) break;   /* would loop forever */
+            if (!DeleteFile((STRPTR)child)) { ok = FALSE; break; }
         }
     }
     FreeDosObject(DOS_FIB, fib);
-    DeleteFile((STRPTR)path);
+    if (!ok) return FALSE;
+    SetProtection((STRPTR)path, 0);
+    if (!DeleteFile((STRPTR)path)) {
+        if (IoErr() != ERROR_OBJECT_NOT_FOUND) return FALSE;
+    }
+    return TRUE;
 }
 
 static void ensure_dir(const char *path)
@@ -300,10 +321,11 @@ BOOL lm_install_package(int pkg, int want_tool)
     if (rc != LM_GET_OK) {
         lm_gui_progress(0, 0);
         lm_gui_busy(FALSE);
+        if (rc == LM_GET_NOT_FOUND)
+            lm_pkg_state[pkg].net = LM_NET_NOT_FOUND;
+        lm_gui_refresh();
         if (rc == LM_GET_CANCELLED) { lm_gui_status(lm_str(LMMSG_ST_CANCELLED)); return FALSE; }
         if (rc == LM_GET_NOT_FOUND) {
-            lm_pkg_state[pkg].net = LM_NET_NOT_FOUND;
-            lm_gui_refresh();
             lm_gui_request(lm_str(LMMSG_REQ_NOT_ON_AMINET), lm_str(LMMSG_REQ_OK), pd->name, NULL);
         } else {
             lm_gui_request(lm_str(LMMSG_REQ_DOWNLOAD_FAILED), lm_str(LMMSG_REQ_OK), pd->name, err);
@@ -320,6 +342,7 @@ BOOL lm_install_package(int pkg, int want_tool)
     lm_gui_progress(0, 0);
     if (rc != LM_LHA_OK) {
         lm_gui_busy(FALSE);
+        lm_gui_refresh();
         if (rc == LM_LHA_CANCELLED) lm_gui_status(lm_str(LMMSG_ST_CANCELLED));
         else {
             lm_gui_request(lm_str(LMMSG_REQ_UNPACK_FAILED), lm_str(LMMSG_REQ_OK), pd->name, bad);
@@ -334,12 +357,16 @@ BOOL lm_install_package(int pkg, int want_tool)
     snprintf(msg, sizeof(msg), "%s/%s", sdir, script);
     if (!lm_exists(msg)) {
         lm_gui_busy(FALSE);
+        lm_gui_refresh();
         lm_gui_request(lm_str(LMMSG_REQ_UNPACK_FAILED), lm_str(LMMSG_REQ_OK), pd->name, script);
+        lm_gui_status(lm_str(LMMSG_ST_READY));
         goto cleanup;
     }
     if (!find_installer(installer, sizeof(installer))) {
         lm_gui_busy(FALSE);
+        lm_gui_refresh();
         lm_gui_request(lm_str(LMMSG_REQ_NO_INSTALLER), lm_str(LMMSG_REQ_OK), NULL, NULL);
+        lm_gui_status(lm_str(LMMSG_ST_READY));
         goto cleanup;
     }
 
@@ -366,7 +393,7 @@ BOOL lm_install_package(int pkg, int want_tool)
                              NP_StackSize, 32768,
                              TAG_DONE);
             CurrentDir(old);
-            in = out = 0;               /* SystemTags closed them */
+            /* Synchronous SystemTags (!SYS_Asynch) does NOT close in/out. */
         }
         if (in) Close(in);
         if (out) Close(out);
@@ -448,7 +475,7 @@ BOOL lm_launch_tool(int tool)
             if (in && out) {
                 ok = (SystemTags((STRPTR)cmd, SYS_Input, (ULONG)in, SYS_Output, (ULONG)out,
                                  TAG_DONE) == 0) ? TRUE : FALSE;
-                in = out = 0;           /* SystemTags closed them */
+                /* Synchronous SystemTags (!SYS_Asynch) does NOT close in/out. */
             }
             if (in) Close(in);
             if (out) Close(out);
